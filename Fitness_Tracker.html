@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fitness Program Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1419;
+    --bg-elev: #1a2028;
+    --bg-card: #232b36;
+    --border: #2d3643;
+    --text: #e8ecf1;
+    --text-dim: #8a95a5;
+    --text-faint: #5a6473;
+    --accent: #d4ff3a;
+    --accent-dim: #9bc228;
+    --warn: #ff9a3a;
+    --good: #3ad4a0;
+    --danger: #ff5a6a;
+    --display: 'Fraunces', Georgia, serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--mono);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+    font-size: 14px;
+  }
+  .wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+    margin-bottom: 32px;
+  }
+  .brand {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 36px;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .brand em { font-style: italic; color: var(--accent); font-weight: 600; }
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    padding: 12px 16px;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .card-subtitle {
+    color: var(--text-dim);
+    font-size: 12px;
+    margin-bottom: 16px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+  }
+  .stat {
+    background: var(--bg-elev);
+    padding: 14px 16px;
+    border-radius: 3px;
+    border-left: 2px solid var(--accent);
+  }
+  .stat-label {
+    color: var(--text-dim);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+  .stat-value {
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .stat-meta { color: var(--text-faint); font-size: 11px; margin-top: 2px; }
+  label {
+    display: block;
+    color: var(--text-dim);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  input, select, textarea {
+    width: 100%;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 14px;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .btn {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    padding: 10px 20px;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--accent-dim); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text-dim); background: var(--bg-elev); }
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid var(--danger);
+  }
+  .btn-danger:hover { background: var(--danger); color: var(--bg); }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    text-align: left;
+    color: var(--text-dim);
+    font-weight: 500;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--border);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 11px;
+  }
+  td {
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  tr:last-child td { border-bottom: none; }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .tag-strength { background: #3a4d8a30; color: #8ab0ff; }
+  .tag-run { background: #3ad4a030; color: var(--good); }
+  .tag-ride { background: #ff9a3a30; color: var(--warn); }
+  .tag-swim { background: #3ac7ff30; color: #7ad9ff; }
+  .tag-other { background: #5a647330; color: var(--text-dim); }
+  .checkbox-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg-elev);
+    border-radius: 3px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 13px;
+  }
+  .check input { width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--accent); }
+  .chart-wrap {
+    position: relative;
+    height: 240px;
+    margin-top: 16px;
+  }
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-faint);
+    font-style: italic;
+    border: 1px dashed var(--border);
+    border-radius: 3px;
+  }
+  .pill-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .pill {
+    padding: 6px 14px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.15s;
+  }
+  .pill:hover { border-color: var(--text-dim); }
+  .pill.active {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+  .delete-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-faint);
+    cursor: pointer;
+    padding: 4px 8px;
+    font-size: 14px;
+    border-radius: 2px;
+  }
+  .delete-btn:hover { color: var(--danger); background: var(--bg-elev); }
+  .notice {
+    background: #d4ff3a10;
+    border-left: 3px solid var(--accent);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .notice strong { color: var(--text); }
+  details {
+    margin-bottom: 12px;
+    background: var(--bg-elev);
+    border-radius: 3px;
+    padding: 12px 16px;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text);
+    font-size: 13px;
+  }
+  details[open] summary { margin-bottom: 8px; }
+  details p, details ul { font-size: 13px; color: var(--text-dim); }
+  details li { margin-left: 20px; margin-top: 4px; }
+  @media (max-width: 640px) {
+    .wrap { padding: 20px 12px 60px; }
+    .brand { font-size: 28px; }
+    .card { padding: 16px; }
+    .stat-value { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Training <em>tracker</em></div>
+    <div class="subtitle">12-week program · data stays on this device</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-panel="dashboard">Dashboard</button>
+    <button class="tab" data-panel="log">Log Workout</button>
+    <button class="tab" data-panel="weight">Weight</button>
+    <button class="tab" data-panel="lifts">Key Lifts</button>
+    <button class="tab" data-panel="health">Health</button>
+    <button class="tab" data-panel="history">History</button>
+    <button class="tab" data-panel="data">Data</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="panel active" id="dashboard">
+    <div class="card">
+      <div class="card-title">This week</div>
+      <div class="card-subtitle">sessions completed</div>
+      <div class="grid" id="week-stats"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Current averages</div>
+      <div class="card-subtitle">rolling numbers</div>
+      <div class="grid" id="rolling-stats"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Weight trend</div>
+      <div class="card-subtitle">7-day rolling average</div>
+      <div class="chart-wrap"><canvas id="weight-chart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Key lifts over time</div>
+      <div class="card-subtitle">working weight × reps</div>
+      <div class="pill-row" id="lift-filter"></div>
+      <div class="chart-wrap"><canvas id="lift-chart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- LOG WORKOUT -->
+  <div class="panel" id="log">
+    <div class="card">
+      <div class="card-title">Log a session</div>
+      <div class="card-subtitle">quick entry after workout</div>
+      <div class="form-row">
+        <div>
+          <label>Date</label>
+          <input type="date" id="log-date">
+        </div>
+        <div>
+          <label>Type</label>
+          <select id="log-type">
+            <option value="strength-push">Strength — Upper Push</option>
+            <option value="strength-pull">Strength — Upper Pull</option>
+            <option value="strength-lower">Strength — Lower</option>
+            <option value="strength-home">Strength — Home Full-Body</option>
+            <option value="run-easy">Run — Easy</option>
+            <option value="run-long">Run — Long</option>
+            <option value="run-intervals">Run — Intervals</option>
+            <option value="ride-indoor">Ride — Kickr intervals</option>
+            <option value="ride-outdoor">Ride — Outdoor</option>
+            <option value="ride-recovery">Ride — Recovery</option>
+            <option value="swim">Swim</option>
+            <option value="brick">Brick (bike→run)</option>
+            <option value="mobility">Mobility only</option>
+            <option value="walk">Walk</option>
+            <option value="rest">Rest day</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Duration (min)</label>
+          <input type="number" id="log-duration" min="0" step="1" placeholder="45">
+        </div>
+        <div>
+          <label>Distance (km, if cardio)</label>
+          <input type="number" id="log-distance" min="0" step="0.1" placeholder="">
+        </div>
+        <div>
+          <label>RPE (1-10)</label>
+          <input type="number" id="log-rpe" min="1" max="10" step="1" placeholder="7">
+        </div>
+        <div>
+          <label>Sleep last night (h)</label>
+          <input type="number" id="log-sleep" min="0" max="12" step="0.5" placeholder="6">
+        </div>
+      </div>
+      <div>
+        <label>Notes (optional)</label>
+        <textarea id="log-notes" placeholder="How it felt, hips, asthma, anything worth remembering..."></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="saveSession()">Save session</button>
+        <button class="btn-ghost btn" onclick="clearLogForm()">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WEIGHT -->
+  <div class="panel" id="weight">
+    <div class="card">
+      <div class="card-title">Log weight</div>
+      <div class="card-subtitle">same time, same day, same conditions</div>
+      <div class="form-row">
+        <div>
+          <label>Date</label>
+          <input type="date" id="w-date">
+        </div>
+        <div>
+          <label>Weight (kg)</label>
+          <input type="number" id="w-value" min="40" max="150" step="0.1" placeholder="85.0">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="saveWeight()">Save weight</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Weight history</div>
+      <div class="card-subtitle">recent entries</div>
+      <div id="weight-table"></div>
+    </div>
+  </div>
+
+  <!-- KEY LIFTS -->
+  <div class="panel" id="lifts">
+    <div class="notice">
+      <strong>What to log:</strong> top working set only. Reps should be 5–10 for compounds, 8–12 for accessories. Log when you hit a new best, or every 2 weeks.
+    </div>
+    <div class="card">
+      <div class="card-title">Log a lift</div>
+      <div class="form-row">
+        <div>
+          <label>Date</label>
+          <input type="date" id="lift-date">
+        </div>
+        <div>
+          <label>Exercise</label>
+          <select id="lift-exercise">
+            <option value="bench">DB Bench Press (per DB)</option>
+            <option value="bench-bb">Barbell Bench Press</option>
+            <option value="ohp">Overhead DB Press (per DB)</option>
+            <option value="trap-dl">Trap Bar Deadlift</option>
+            <option value="rdl">DB Romanian Deadlift (per DB)</option>
+            <option value="split-sq">Bulgarian Split Squat (per DB)</option>
+            <option value="hip-thrust">Hip Thrust (barbell)</option>
+            <option value="row">Chest-Supported Row (per DB)</option>
+            <option value="pulldown">Lat Pulldown</option>
+            <option value="pullup">Pull-up (bodyweight reps)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Weight (kg)</label>
+          <input type="number" id="lift-weight" min="0" step="0.5" placeholder="22.5">
+        </div>
+        <div>
+          <label>Reps</label>
+          <input type="number" id="lift-reps" min="1" max="30" step="1" placeholder="8">
+        </div>
+        <div>
+          <label>Sets (top set count)</label>
+          <input type="number" id="lift-sets" min="1" max="10" step="1" value="1">
+        </div>
+      </div>
+      <div>
+        <label>Notes</label>
+        <textarea id="lift-notes" placeholder="Form cues, how it felt..."></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="saveLift()">Save lift</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Personal bests</div>
+      <div class="card-subtitle">by exercise</div>
+      <div id="pb-table"></div>
+    </div>
+  </div>
+
+  <!-- HEALTH -->
+  <div class="panel" id="health">
+    <div class="notice">
+      <strong>Given your family history:</strong> track these every 6–12 months via a GP blood panel. Space for home BP if you monitor it.
+    </div>
+    <div class="card">
+      <div class="card-title">Log health data</div>
+      <div class="form-row">
+        <div>
+          <label>Date</label>
+          <input type="date" id="h-date">
+        </div>
+        <div>
+          <label>Type</label>
+          <select id="h-type">
+            <option value="bp">Blood pressure (systolic/diastolic)</option>
+            <option value="rhr">Resting heart rate (bpm)</option>
+            <option value="hba1c">HbA1c (%)</option>
+            <option value="glucose">Fasting glucose (mmol/L)</option>
+            <option value="total-chol">Total cholesterol (mmol/L)</option>
+            <option value="ldl">LDL (mmol/L)</option>
+            <option value="hdl">HDL (mmol/L)</option>
+            <option value="trig">Triglycerides (mmol/L)</option>
+            <option value="5k">5km run time (mm:ss)</option>
+            <option value="asthma">Asthma reliever used (puffs)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Value</label>
+          <input type="text" id="h-value" placeholder="e.g., 120/80, 60, 5.2, 22:30">
+        </div>
+      </div>
+      <div>
+        <label>Notes</label>
+        <textarea id="h-notes" placeholder="Context, conditions, GP name..."></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="saveHealth()">Save</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Health log</div>
+      <div id="health-table"></div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="panel" id="history">
+    <div class="card">
+      <div class="card-title">All sessions</div>
+      <div class="card-subtitle">most recent first</div>
+      <div class="pill-row" id="history-filter"></div>
+      <div id="history-table"></div>
+    </div>
+  </div>
+
+  <!-- DATA -->
+  <div class="panel" id="data">
+    <div class="card">
+      <div class="card-title">Export / Import</div>
+      <div class="card-subtitle">back up your data</div>
+      <p style="color: var(--text-dim); margin-bottom: 12px; font-size: 13px;">
+        All data is stored in your browser only. Nothing is sent anywhere. Export regularly to back up.
+      </p>
+      <div class="btn-row">
+        <button class="btn" onclick="exportData()">Export JSON</button>
+        <label class="btn btn-ghost" style="display: inline-block; cursor: pointer;">
+          Import JSON
+          <input type="file" accept=".json" onchange="importData(event)" style="display: none;">
+        </label>
+        <button class="btn btn-danger" onclick="wipeData()">Wipe all data</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Notion database schema</div>
+      <div class="card-subtitle">build native Notion tables with these fields</div>
+      <details>
+        <summary>Database 1: Training Log</summary>
+        <ul>
+          <li><strong>Date</strong> (Date)</li>
+          <li><strong>Type</strong> (Select: Strength-Push, Strength-Pull, Strength-Lower, Strength-Home, Run-Easy, Run-Long, Run-Intervals, Ride-Indoor, Ride-Outdoor, Ride-Recovery, Swim, Brick, Mobility, Walk, Rest)</li>
+          <li><strong>Duration (min)</strong> (Number)</li>
+          <li><strong>Distance (km)</strong> (Number)</li>
+          <li><strong>RPE</strong> (Number 1-10)</li>
+          <li><strong>Sleep (h)</strong> (Number)</li>
+          <li><strong>Notes</strong> (Text)</li>
+          <li><strong>Week</strong> (Formula: <code>formatDate(prop("Date"), "YYYY-WW")</code>)</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Database 2: Weight</summary>
+        <ul>
+          <li><strong>Date</strong> (Date)</li>
+          <li><strong>Weight (kg)</strong> (Number)</li>
+          <li><strong>Notes</strong> (Text)</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Database 3: Key Lifts</summary>
+        <ul>
+          <li><strong>Date</strong> (Date)</li>
+          <li><strong>Exercise</strong> (Select: Bench DB, Bench BB, OHP DB, Trap Bar DL, DB RDL, Split Squat, Hip Thrust, Row, Pulldown, Pull-up)</li>
+          <li><strong>Weight (kg)</strong> (Number)</li>
+          <li><strong>Reps</strong> (Number)</li>
+          <li><strong>Sets</strong> (Number)</li>
+          <li><strong>Notes</strong> (Text)</li>
+          <li><strong>Est. 1RM</strong> (Formula: <code>round(prop("Weight (kg)") * (1 + prop("Reps") / 30))</code>)</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Database 4: Health Markers</summary>
+        <ul>
+          <li><strong>Date</strong> (Date)</li>
+          <li><strong>Marker</strong> (Select: BP, RHR, HbA1c, Fasting Glucose, Total Cholesterol, LDL, HDL, Triglycerides, 5km time, Asthma puffs)</li>
+          <li><strong>Value</strong> (Text — to accommodate things like "120/80" or "22:30")</li>
+          <li><strong>Notes</strong> (Text)</li>
+        </ul>
+      </details>
+      <details>
+        <summary>How to use in Notion</summary>
+        <p>Option 1 — <strong>Native Notion databases (recommended):</strong> Create 4 databases in Notion using the schemas above. Use a "Linked view" of each on a dashboard page. Add a "This Week" filter view to Training Log for your weekly dashboard.</p>
+        <p>Option 2 — <strong>Embed this tracker:</strong> Upload the HTML file to a service like GitHub Pages or Netlify (free), copy the URL, paste into a Notion page and select "Embed". Works on mobile.</p>
+        <p>Option 3 — <strong>Just use this page:</strong> Bookmark the file on your phone's home screen. iOS Safari: Share → Add to Home Screen. Works offline, feels like an app.</p>
+      </details>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ STORAGE ============
+// In-memory only (localStorage doesn't work in this environment)
+// Export/import lets you persist across sessions
+const store = {
+  sessions: [],
+  weights: [],
+  lifts: [],
+  health: []
+};
+
+// Try to restore from a global if imported
+if (window.__fitness_data) {
+  Object.assign(store, window.__fitness_data);
+}
+
+function saveStore() {
+  window.__fitness_data = store;
+}
+
+// ============ UTILS ============
+function today() {
+  const d = new Date();
+  return d.toISOString().slice(0, 10);
+}
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: '2-digit' });
+}
+function typeTagClass(type) {
+  if (type.startsWith('strength')) return 'tag-strength';
+  if (type.startsWith('run')) return 'tag-run';
+  if (type.startsWith('ride') || type === 'brick') return 'tag-ride';
+  if (type === 'swim') return 'tag-swim';
+  return 'tag-other';
+}
+function typeLabel(type) {
+  const map = {
+    'strength-push': 'Push', 'strength-pull': 'Pull', 'strength-lower': 'Lower', 'strength-home': 'Home',
+    'run-easy': 'Easy run', 'run-long': 'Long run', 'run-intervals': 'Run intervals',
+    'ride-indoor': 'Kickr', 'ride-outdoor': 'Road ride', 'ride-recovery': 'Recovery ride',
+    'swim': 'Swim', 'brick': 'Brick', 'mobility': 'Mobility', 'walk': 'Walk', 'rest': 'Rest'
+  };
+  return map[type] || type;
+}
+function liftLabel(ex) {
+  const map = {
+    'bench': 'DB Bench', 'bench-bb': 'BB Bench', 'ohp': 'DB OHP',
+    'trap-dl': 'Trap Bar DL', 'rdl': 'DB RDL', 'split-sq': 'Split Squat',
+    'hip-thrust': 'Hip Thrust', 'row': 'CS Row', 'pulldown': 'Pulldown', 'pullup': 'Pull-up'
+  };
+  return map[ex] || ex;
+}
+function healthLabel(t) {
+  const map = {
+    'bp': 'BP', 'rhr': 'RHR', 'hba1c': 'HbA1c', 'glucose': 'Glucose',
+    'total-chol': 'Total Chol', 'ldl': 'LDL', 'hdl': 'HDL', 'trig': 'Trig',
+    '5k': '5km time', 'asthma': 'Asthma puffs'
+  };
+  return map[t] || t;
+}
+
+// ============ TABS ============
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.panel).classList.add('active');
+    render();
+  });
+});
+
+// ============ LOG SESSION ============
+document.getElementById('log-date').value = today();
+document.getElementById('w-date').value = today();
+document.getElementById('lift-date').value = today();
+document.getElementById('h-date').value = today();
+
+function saveSession() {
+  const s = {
+    id: Date.now(),
+    date: document.getElementById('log-date').value,
+    type: document.getElementById('log-type').value,
+    duration: parseInt(document.getElementById('log-duration').value) || 0,
+    distance: parseFloat(document.getElementById('log-distance').value) || 0,
+    rpe: parseInt(document.getElementById('log-rpe').value) || 0,
+    sleep: parseFloat(document.getElementById('log-sleep').value) || 0,
+    notes: document.getElementById('log-notes').value.trim()
+  };
+  if (!s.date) { alert('Date required'); return; }
+  store.sessions.push(s);
+  saveStore();
+  clearLogForm();
+  render();
+  alert('Session saved');
+}
+
+function clearLogForm() {
+  document.getElementById('log-date').value = today();
+  document.getElementById('log-duration').value = '';
+  document.getElementById('log-distance').value = '';
+  document.getElementById('log-rpe').value = '';
+  document.getElementById('log-sleep').value = '';
+  document.getElementById('log-notes').value = '';
+}
+
+// ============ WEIGHT ============
+function saveWeight() {
+  const w = {
+    id: Date.now(),
+    date: document.getElementById('w-date').value,
+    value: parseFloat(document.getElementById('w-value').value)
+  };
+  if (!w.date || !w.value) { alert('Date and weight required'); return; }
+  store.weights.push(w);
+  saveStore();
+  document.getElementById('w-value').value = '';
+  render();
+}
+
+// ============ LIFTS ============
+function saveLift() {
+  const l = {
+    id: Date.now(),
+    date: document.getElementById('lift-date').value,
+    exercise: document.getElementById('lift-exercise').value,
+    weight: parseFloat(document.getElementById('lift-weight').value),
+    reps: parseInt(document.getElementById('lift-reps').value),
+    sets: parseInt(document.getElementById('lift-sets').value) || 1,
+    notes: document.getElementById('lift-notes').value.trim()
+  };
+  if (!l.date || !l.weight || !l.reps) { alert('Date, weight, and reps required'); return; }
+  store.lifts.push(l);
+  saveStore();
+  document.getElementById('lift-weight').value = '';
+  document.getElementById('lift-reps').value = '';
+  document.getElementById('lift-notes').value = '';
+  render();
+}
+
+// ============ HEALTH ============
+function saveHealth() {
+  const h = {
+    id: Date.now(),
+    date: document.getElementById('h-date').value,
+    type: document.getElementById('h-type').value,
+    value: document.getElementById('h-value').value.trim(),
+    notes: document.getElementById('h-notes').value.trim()
+  };
+  if (!h.date || !h.value) { alert('Date and value required'); return; }
+  store.health.push(h);
+  saveStore();
+  document.getElementById('h-value').value = '';
+  document.getElementById('h-notes').value = '';
+  render();
+}
+
+// ============ DELETE ============
+function deleteItem(bucket, id) {
+  if (!confirm('Delete this entry?')) return;
+  store[bucket] = store[bucket].filter(x => x.id !== id);
+  saveStore();
+  render();
+}
+
+// ============ DATA I/O ============
+function exportData() {
+  const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `fitness-tracker-${today()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!confirm('This will replace all current data. Continue?')) return;
+      Object.assign(store, { sessions: [], weights: [], lifts: [], health: [] }, data);
+      saveStore();
+      render();
+      alert('Data imported');
+    } catch (err) {
+      alert('Could not parse file: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function wipeData() {
+  if (!confirm('Delete ALL data permanently?')) return;
+  if (!confirm('Really sure? This cannot be undone.')) return;
+  store.sessions = [];
+  store.weights = [];
+  store.lifts = [];
+  store.health = [];
+  saveStore();
+  render();
+}
+
+// ============ RENDER ============
+let weightChart, liftChart;
+let liftFilter = 'bench';
+let historyFilter = 'all';
+
+function render() {
+  renderDashboard();
+  renderWeightTable();
+  renderPBs();
+  renderHealth();
+  renderHistory();
+}
+
+function renderDashboard() {
+  // Week stats
+  const now = new Date();
+  const weekStart = new Date(now);
+  weekStart.setDate(now.getDate() - now.getDay() + 1); // Monday
+  weekStart.setHours(0, 0, 0, 0);
+  const thisWeek = store.sessions.filter(s => new Date(s.date) >= weekStart);
+
+  const strengthCount = thisWeek.filter(s => s.type.startsWith('strength')).length;
+  const cardioCount = thisWeek.filter(s => s.type.startsWith('run') || s.type.startsWith('ride') || s.type === 'swim' || s.type === 'brick').length;
+  const totalMin = thisWeek.reduce((a, s) => a + s.duration, 0);
+  const totalKm = thisWeek.reduce((a, s) => a + s.distance, 0);
+
+  document.getElementById('week-stats').innerHTML = `
+    <div class="stat"><div class="stat-label">Strength</div><div class="stat-value">${strengthCount}<span style="color:var(--text-faint);font-size:14px;"> / 4</span></div></div>
+    <div class="stat"><div class="stat-label">Cardio</div><div class="stat-value">${cardioCount}</div></div>
+    <div class="stat"><div class="stat-label">Total time</div><div class="stat-value">${Math.round(totalMin/60*10)/10}<span style="color:var(--text-faint);font-size:14px;"> h</span></div></div>
+    <div class="stat"><div class="stat-label">Distance</div><div class="stat-value">${totalKm.toFixed(1)}<span style="color:var(--text-faint);font-size:14px;"> km</span></div></div>
+  `;
+
+  // Rolling stats
+  const weights = store.weights.slice().sort((a, b) => new Date(a.date) - new Date(b.date));
+  const recentW = weights.slice(-7);
+  const avgW = recentW.length ? recentW.reduce((a, w) => a + w.value, 0) / recentW.length : null;
+  const firstW = weights[0];
+  const latestW = weights[weights.length - 1];
+  const delta = (latestW && firstW) ? (latestW.value - firstW.value) : null;
+
+  const recentSleeps = store.sessions.filter(s => s.sleep > 0).slice(-14);
+  const avgSleep = recentSleeps.length ? recentSleeps.reduce((a, s) => a + s.sleep, 0) / recentSleeps.length : null;
+
+  const last30 = store.sessions.filter(s => {
+    const d = new Date(s.date);
+    return (now - d) < 30 * 24 * 3600 * 1000;
+  });
+  const last30Hours = last30.reduce((a, s) => a + s.duration, 0) / 60;
+
+  document.getElementById('rolling-stats').innerHTML = `
+    <div class="stat"><div class="stat-label">Weight (7d avg)</div><div class="stat-value">${avgW ? avgW.toFixed(1) : '—'}<span style="color:var(--text-faint);font-size:14px;"> kg</span></div>${delta !== null ? `<div class="stat-meta">${delta >= 0 ? '+' : ''}${delta.toFixed(1)} kg total</div>` : ''}</div>
+    <div class="stat"><div class="stat-label">Sleep (2wk avg)</div><div class="stat-value">${avgSleep ? avgSleep.toFixed(1) : '—'}<span style="color:var(--text-faint);font-size:14px;"> h</span></div></div>
+    <div class="stat"><div class="stat-label">Training (30d)</div><div class="stat-value">${last30Hours.toFixed(1)}<span style="color:var(--text-faint);font-size:14px;"> h</span></div></div>
+    <div class="stat"><div class="stat-label">Total sessions</div><div class="stat-value">${store.sessions.length}</div></div>
+  `;
+
+  renderWeightChart();
+  renderLiftChart();
+}
+
+function renderWeightChart() {
+  const ctx = document.getElementById('weight-chart').getContext('2d');
+  const sorted = store.weights.slice().sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (weightChart) weightChart.destroy();
+  if (!sorted.length) return;
+
+  // 7-day rolling average
+  const rolling = sorted.map((w, i) => {
+    const window = sorted.slice(Math.max(0, i - 6), i + 1);
+    return window.reduce((a, x) => a + x.value, 0) / window.length;
+  });
+
+  weightChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: sorted.map(w => fmtDate(w.date)),
+      datasets: [
+        {
+          label: 'Daily',
+          data: sorted.map(w => w.value),
+          borderColor: '#5a6473',
+          backgroundColor: 'transparent',
+          borderWidth: 1,
+          pointRadius: 2,
+          pointBackgroundColor: '#5a6473',
+          tension: 0
+        },
+        {
+          label: '7-day avg',
+          data: rolling,
+          borderColor: '#d4ff3a',
+          backgroundColor: '#d4ff3a15',
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.3,
+          fill: true
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#8a95a5', font: { family: 'JetBrains Mono', size: 11 } } } },
+      scales: {
+        x: { ticks: { color: '#5a6473', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: '#2d3643' } },
+        y: { ticks: { color: '#5a6473', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: '#2d3643' } }
+      }
+    }
+  });
+}
+
+function renderLiftChart() {
+  // Pills
+  const exercises = [...new Set(store.lifts.map(l => l.exercise))];
+  const filterDiv = document.getElementById('lift-filter');
+  if (!exercises.length) {
+    filterDiv.innerHTML = '<div style="color:var(--text-faint);font-size:12px;">Log some lifts to see progress.</div>';
+    const ctx = document.getElementById('lift-chart').getContext('2d');
+    if (liftChart) liftChart.destroy();
+    return;
+  }
+  if (!exercises.includes(liftFilter)) liftFilter = exercises[0];
+  filterDiv.innerHTML = exercises.map(ex => `<button class="pill ${ex === liftFilter ? 'active' : ''}" onclick="setLiftFilter('${ex}')">${liftLabel(ex)}</button>`).join('');
+
+  const ctx = document.getElementById('lift-chart').getContext('2d');
+  const filtered = store.lifts.filter(l => l.exercise === liftFilter).sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (liftChart) liftChart.destroy();
+  if (!filtered.length) return;
+
+  // Estimated 1RM (Epley): weight × (1 + reps/30)
+  const est1RM = filtered.map(l => l.weight * (1 + l.reps / 30));
+
+  liftChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: filtered.map(l => fmtDate(l.date)),
+      datasets: [
+        {
+          label: 'Weight × reps',
+          data: filtered.map(l => l.weight),
+          borderColor: '#d4ff3a',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          pointRadius: 4,
+          pointBackgroundColor: '#d4ff3a'
+        },
+        {
+          label: 'Est. 1RM',
+          data: est1RM,
+          borderColor: '#3ad4a0',
+          backgroundColor: 'transparent',
+          borderWidth: 1,
+          borderDash: [4, 4],
+          pointRadius: 2,
+          pointBackgroundColor: '#3ad4a0'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#8a95a5', font: { family: 'JetBrains Mono', size: 11 } } } },
+      scales: {
+        x: { ticks: { color: '#5a6473', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: '#2d3643' } },
+        y: { ticks: { color: '#5a6473', font: { family: 'JetBrains Mono', size: 10 } }, grid: { color: '#2d3643' } }
+      }
+    }
+  });
+}
+
+function setLiftFilter(ex) {
+  liftFilter = ex;
+  renderLiftChart();
+}
+
+function renderWeightTable() {
+  const container = document.getElementById('weight-table');
+  const sorted = store.weights.slice().sort((a, b) => new Date(b.date) - new Date(a.date));
+  if (!sorted.length) {
+    container.innerHTML = '<div class="empty">No weights logged yet.</div>';
+    return;
+  }
+  container.innerHTML = `<table>
+    <thead><tr><th>Date</th><th>Weight</th><th></th></tr></thead>
+    <tbody>${sorted.map(w => `
+      <tr>
+        <td>${fmtDate(w.date)}</td>
+        <td><strong>${w.value.toFixed(1)} kg</strong></td>
+        <td style="text-align:right;"><button class="delete-btn" onclick="deleteItem('weights', ${w.id})">×</button></td>
+      </tr>
+    `).join('')}</tbody>
+  </table>`;
+}
+
+function renderPBs() {
+  const container = document.getElementById('pb-table');
+  if (!store.lifts.length) {
+    container.innerHTML = '<div class="empty">Log lifts to see personal bests.</div>';
+    return;
+  }
+  const byExercise = {};
+  store.lifts.forEach(l => {
+    if (!byExercise[l.exercise] || l.weight * (1 + l.reps / 30) > byExercise[l.exercise].weight * (1 + byExercise[l.exercise].reps / 30)) {
+      byExercise[l.exercise] = l;
+    }
+  });
+  const recent = {};
+  store.lifts.forEach(l => {
+    if (!recent[l.exercise] || new Date(l.date) > new Date(recent[l.exercise].date)) {
+      recent[l.exercise] = l;
+    }
+  });
+  container.innerHTML = `<table>
+    <thead><tr><th>Exercise</th><th>Best (w × r)</th><th>Est. 1RM</th><th>Latest</th></tr></thead>
+    <tbody>${Object.keys(byExercise).map(ex => {
+      const pb = byExercise[ex];
+      const r = recent[ex];
+      return `<tr>
+        <td><strong>${liftLabel(ex)}</strong></td>
+        <td>${pb.weight} kg × ${pb.reps}</td>
+        <td>${(pb.weight * (1 + pb.reps / 30)).toFixed(1)} kg</td>
+        <td style="color:var(--text-dim);">${fmtDate(r.date)}: ${r.weight}×${r.reps}</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+function renderHealth() {
+  const container = document.getElementById('health-table');
+  const sorted = store.health.slice().sort((a, b) => new Date(b.date) - new Date(a.date));
+  if (!sorted.length) {
+    container.innerHTML = '<div class="empty">No health data yet.</div>';
+    return;
+  }
+  container.innerHTML = `<table>
+    <thead><tr><th>Date</th><th>Marker</th><th>Value</th><th>Notes</th><th></th></tr></thead>
+    <tbody>${sorted.map(h => `
+      <tr>
+        <td>${fmtDate(h.date)}</td>
+        <td>${healthLabel(h.type)}</td>
+        <td><strong>${h.value}</strong></td>
+        <td style="color:var(--text-dim);font-size:12px;">${h.notes || ''}</td>
+        <td style="text-align:right;"><button class="delete-btn" onclick="deleteItem('health', ${h.id})">×</button></td>
+      </tr>
+    `).join('')}</tbody>
+  </table>`;
+}
+
+function renderHistory() {
+  const filterDiv = document.getElementById('history-filter');
+  const filters = [
+    { id: 'all', label: 'All' },
+    { id: 'strength', label: 'Strength' },
+    { id: 'run', label: 'Running' },
+    { id: 'ride', label: 'Cycling' },
+    { id: 'other', label: 'Other' }
+  ];
+  filterDiv.innerHTML = filters.map(f => `<button class="pill ${f.id === historyFilter ? 'active' : ''}" onclick="setHistoryFilter('${f.id}')">${f.label}</button>`).join('');
+
+  const container = document.getElementById('history-table');
+  let list = store.sessions.slice().sort((a, b) => new Date(b.date) - new Date(a.date));
+  if (historyFilter === 'strength') list = list.filter(s => s.type.startsWith('strength'));
+  else if (historyFilter === 'run') list = list.filter(s => s.type.startsWith('run'));
+  else if (historyFilter === 'ride') list = list.filter(s => s.type.startsWith('ride') || s.type === 'brick');
+  else if (historyFilter === 'other') list = list.filter(s => !s.type.startsWith('strength') && !s.type.startsWith('run') && !s.type.startsWith('ride') && s.type !== 'brick');
+
+  if (!list.length) {
+    container.innerHTML = '<div class="empty">No sessions match.</div>';
+    return;
+  }
+  container.innerHTML = `<table>
+    <thead><tr><th>Date</th><th>Type</th><th>Dur</th><th>Dist</th><th>RPE</th><th>Sleep</th><th>Notes</th><th></th></tr></thead>
+    <tbody>${list.map(s => `
+      <tr>
+        <td>${fmtDate(s.date)}</td>
+        <td><span class="tag ${typeTagClass(s.type)}">${typeLabel(s.type)}</span></td>
+        <td>${s.duration || '—'}${s.duration ? 'm' : ''}</td>
+        <td>${s.distance > 0 ? s.distance.toFixed(1) + 'km' : '—'}</td>
+        <td>${s.rpe || '—'}</td>
+        <td>${s.sleep || '—'}${s.sleep ? 'h' : ''}</td>
+        <td style="color:var(--text-dim);font-size:12px;max-width:200px;">${s.notes || ''}</td>
+        <td style="text-align:right;"><button class="delete-btn" onclick="deleteItem('sessions', ${s.id})">×</button></td>
+      </tr>
+    `).join('')}</tbody>
+  </table>`;
+}
+
+function setHistoryFilter(f) {
+  historyFilter = f;
+  renderHistory();
+}
+
+// Initial render
+render();
+</script>
+</body>
+</html>
